@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warrior AI | Mobile Studio</title>
+    <style>
+        :root {
+            --bg-base: #060813;
+            --bg-panel: #0b0f19;
+            --border: rgba(255, 255, 255, 0.08);
+            --accent: #00d2ff;
+            --text-main: #f1f5f9;
+            --text-mute: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            align-items: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        /* ==========================================================================
+           1. TOP CONTROLS & BRANDING
+           ========================================================================== */
+        .studio-header {
+            text-align: center;
+            width: 100%;
+            max-width: 650px;
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .studio-header h1 {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .studio-header p {
+            font-size: 11px;
+            color: var(--accent);
+            font-weight: 600;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        /* Gallery Trigger Button */
+        .gallery-trigger-btn {
+            background: rgba(0, 210, 255, 0.1);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            color: var(--accent);
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            border-radius: 30px;
+            cursor: pointer;
+            align-self: center;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .gallery-trigger-btn:hover {
+            background: rgba(0, 210, 255, 0.2);
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
+        }
+
+        /* Mobile-Optimized Input Bar */
+        .prompt-container {
+            width: 100%;
+            background: rgba(11, 15, 25, 0.8);
+            border: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            padding: 6px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            margin-top: 10px;
+        }
+
+        .prompt-container:focus-within {
+            border-color: var(--accent);
+        }
+
+        .prompt-container input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--text-main);
+            font-size: 14px;
+            padding-left: 12px;
+        }
+
+        .prompt-container input::placeholder {
+            color: var(--text-mute);
+        }
+
+        .prompt-container button {
+            background: linear-gradient(135deg, #0052d4 0%, #4364f7 50%, #6fb1fc 100%);
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            font-size: 13px;
+            font-weight: 700;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .prompt-container button:disabled {
+            background: #1e293b;
+            color: var(--text-mute);
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================================
+           2. BIG DYNAMIC PHOTO CANVAS
+           ========================================================================== */
+        .canvas-container {
+            flex: 1;
+            width: 100%;
+            max-width: 650px;
+            min-height: 380px;
+            background: #000000;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            margin-bottom: 10px;
+        }
+
+        .canvas-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Phone screen ke mutabik photo auto fit hogi, fategi nahi */
+            display: none;
+            animation: showPhoto 0.4s ease-out forwards;
+        }
+
+        /* Spinner & Placeholders */
+        .loader-hub {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .spinner {
+            width: 45px;
+            height: 45px;
+            border: 3px solid rgba(0, 210, 255, 0.1);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .loader-hub p {
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .empty-state {
+            color: #161f38;
+            text-align: center;
+        }
+
+        .empty-state svg {
+            width: 54px;
+            height: 54px;
+            fill: currentColor;
+            margin-bottom: 8px;
+        }
+
+        /* ==========================================================================
+           3. FULL-SCREEN IMAGE GALLERY MODAL (WINDOW)
+           ========================================================================== */
+        .gallery-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(4, 6, 14, 0.95);
+            backdrop-filter: blur(25px);
+            z-index: 1000;
+            display: none; /* Default Hidden */
+            flex-direction: column;
+            animation: fadeInModal 0.3s ease;
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .close-modal-btn {
+            background: #1e293b;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .modal-body-grid {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 2 columns for clear mobile view */
+            gap: 12px;
+            align-content: start;
+        }
+
+        @media (min-width: 480px) {
+            .modal-body-grid { grid-template-columns: repeat(3, 1fr); } /* 3 columns for tablet */
+        }
+
+        .gallery-thumb {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            object-fit: cover;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .gallery-thumb:active {
+            transform: scale(0.95); /* Tap effect on mobile */
+        }
+
+        /* Animations */
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes showPhoto { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+        @keyframes fadeInModal { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <div class="studio-header">
+        <h1>WARRIOR AI</h1>
+        <p>Next-Gen Photo Studio</p>
+
+        <button class="gallery-trigger-btn" id="openGalleryBtn">
+            <svg style="width:14px; height:14px; fill:currentColor;" viewBox="0 0 24 24"><path d="M22 16V4c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2zm-11-4l2.03 2.71L16 11l4 5H8l3-4zM2 6v14c0 1.1.9 2 2 2h14v-2H4V6H2z"/></svg>
+            View Gallery History
+        </button>
+
+        <div class="prompt-container">
+            <input type="text" id="promptTxt" placeholder="Describe photo (e.g., Tiger in neon city, 8k)...">
+            <button id="drawBtn">Generate</button>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <div class="empty-state" id="placeholder">
+            <svg viewBox="0 0 24 24"><path d="M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4.86 8.86l-3 3.87L9 13.14 6 17h12l-3.86-5.14z"/></svg>
+            <p style="color: #161f38; font-size: 14px;">Studio Idle. Ready for input.</p>
+        </div>
+
+        <div class="loader-hub" id="loader">
+            <div class="spinner"></div>
+            <p>Warrior AI is rendering...</p>
+        </div>
+
+        <img id="mainViewImage" alt="Warrior AI Render Target">
+    </div>
+
+
+    <div class="gallery-modal" id="galleryWindow">
+        <div class="modal-header">
+            <h2>Saved History</h2>
+            <button class="close-modal-btn" id="closeGalleryBtn">Back to Studio</button>
+        </div>
+        <div class="modal-body-grid" id="modalGridBox">
+            </div>
+    </div>
+
+
+    <script>
+        const promptTxt = document.getElementById('promptTxt');
+        const drawBtn = document.getElementById('drawBtn');
+        const placeholder = document.getElementById('placeholder');
+        const loader = document.getElementById('loader');
+        const mainViewImage = document.getElementById('mainViewImage');
+        
+        // Modal Selectors
+        const galleryWindow = document.getElementById('galleryWindow');
+        const openGalleryBtn = document.getElementById('openGalleryBtn');
+        const closeGalleryBtn = document.getElementById('closeGalleryBtn');
+        const modalGridBox = document.getElementById('modalGridBox');
+
+        // History Database Cache Setup
+        let imageHistory = JSON.parse(localStorage.getItem('warrior_ai_history')) || [];
+
+        // Grid Refresh Engine
+        function refreshGalleryWindowUI() {
+            modalGridBox.innerHTML = '';
+            if(imageHistory.length === 0) {
+                modalGridBox.innerHTML = `<p style="grid-column: span 3; text-align:center; color:var(--text-mute); font-size:14px; padding-top:40px;">No photos generated yet.</p>`;
+                return;
+            }
+            
+            imageHistory.slice().reverse().forEach((url) => {
+                const thumb = document.createElement('img');
+                thumb.src = url;
+                thumb.classList.add('gallery-thumb');
+                
+                thumb.onclick = () => {
+                    // Close screen, load photo to center canvas
+                    galleryWindow.style.display = "none";
+                    placeholder.style.display = "none";
+                    loader.style.display = "none";
+                    mainViewImage.src = url;
+                    mainViewImage.style.display = "block";
+                };
+                modalGridBox.appendChild(thumb);
+            });
+        }
+
+        async function triggerGeneration() {
+            const promptVal = promptTxt.value.trim();
+            if (!promptVal) return alert("Please type something first!");
+
+            // Lock controls
+            drawBtn.disabled = true;
+            drawBtn.innerText = "Creating...";
+            placeholder.style.display = "none";
+            mainViewImage.style.display = "none";
+            loader.style.display = "flex";
+
+            const qualityMod = ", masterpiece, high resolution, photorealistic portrait, sharp focus, cinematic illumination, 8k resolution";
+            const encoded = encodeURIComponent(promptVal + qualityMod);
+            const targetUrl = `https://image.pollinations.ai/p/${encoded}?width=800&height=1024&nologo=true&seed=${Math.floor(Math.random() * 8888888)}`;
+
+            const preloader = new Image();
+            preloader.src = targetUrl;
+
+            preloader.onload = function() {
+                loader.style.display = "none";
+                mainViewImage.src = targetUrl;
+                mainViewImage.style.display = "block";
+
+                // Save inside mobile localStorage cluster
+                imageHistory.push(targetUrl);
+                if (imageHistory.length > 24) imageHistory.shift();
+                localStorage.setItem('warrior_ai_history', JSON.stringify(imageHistory));
+
+                drawBtn.disabled = false;
+                drawBtn.innerText = "Generate";
+            };
+
+            preloader.onerror = function() {
+                loader.style.display = "none";
+                placeholder.style.display = "flex";
+                placeholder.innerHTML = `<p style="color: #ef4444; font-size: 13px;">Error rendering image. Retry.</p>`;
+                drawBtn.disabled = false;
+                drawBtn.innerText = "Generate";
+            };
+        }
+
+        // Window Events
+        openGalleryBtn.addEventListener('click', () => {
+            refreshGalleryWindowUI();
+            galleryWindow.style.display = "flex";
+        });
+        closeGalleryBtn.addEventListener('click', () => {
+            galleryWindow.style.display = "none";
+        });
+
+        drawBtn.addEventListener('click', triggerGeneration);
+        promptTxt.addEventListener('keypress', (e) => { if (e.key === 'Enter') triggerGeneration(); });
+    </script>
+</body>
+</html>
